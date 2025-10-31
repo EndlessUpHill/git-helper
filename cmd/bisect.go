@@ -118,7 +118,7 @@ func selectCommitWithFzfForBisect() (string, error) {
 	}
 
 	// Create fzf command with preview window showing commit details
-	fzfCmd := exec.Command("fzf", 
+	fzfCmd := exec.Command("fzf",
 		"--ansi",
 		"--height", "50%",
 		"--reverse",
@@ -172,4 +172,4 @@ func selectCommitWithListForBisect() (string, error) {
 	}
 
 	return strings.Fields(commits[index-1])[0], nil
-} 
+}

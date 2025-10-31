@@ -1,0 +1,163 @@
+site_name: GitHelper Documentation
+site_description: Comprehensive documentation for GitHelper - A CLI tool to simplify complex GitHub workflows
+site_author: GitHelper Contributors
+site_url: https://endlessuphill.github.io/git-helper/
+
+repo_name: EndlessUphill/git-helper
+repo_url: https://github.com/EndlessUphill/git-helper
+edit_uri: edit/main/docs/
+
+# Copyright
+copyright: Copyright &copy; 2024 GitHelper Contributors
+
+# Theme
+theme:
+  name: material
+  palette:
+    # Light mode
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    # Dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.annotate
+    - content.code.copy
+    - content.tabs.link
+  icon:
+    repo: fontawesome/brands/github
+    logo: material/git
+
+# Plugins
+plugins:
+  - search:
+      lang: en
+  - git-revision-date-localized:
+      enable_creation_date: true
+      type: timeago
+
+# Extensions
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - toc:
+      permalink: true
+      title: On this page
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.betterem:
+      smart_enable: all
+  - pymdownx.caret
+  - pymdownx.critic
+  - pymdownx.details
+  - pymdownx.emoji:
+      emoji_index: !!python/name:materialx.emoji.twemoji
+      emoji_generator: !!python/name:materialx.emoji.to_svg
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.magiclink:
+      normalize_issue_symbols: true
+      repo_url_shorthand: true
+      user: EndlessUphill
+      repo: git-helper
+  - pymdownx.mark
+  - pymdownx.smartsymbols
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.tilde
+
+# Navigation
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Configuration: getting-started/configuration.md
+    - Quick Start: getting-started/quick-start.md
+  - Commands:
+    - Overview: commands/index.md
+    - Git Operations:
+      - Status: commands/git/status.md
+      - Commit: commands/git/commit.md
+      - Branch: commands/git/branch.md
+      - Stash: commands/git/stash.md
+      - Tag: commands/git/tag.md
+      - Log: commands/git/log.md
+      - Diff: commands/git/diff.md
+      - Blame: commands/git/blame.md
+      - Clean: commands/git/clean.md
+      - Clone: commands/git/clone.md
+      - Switch: commands/git/switch.md
+      - Worktree: commands/git/worktree.md
+      - Squash: commands/git/squash.md
+      - Rebase: commands/git/rebase.md
+      - Cherry Pick: commands/git/cherry-pick.md
+      - Sync: commands/git/sync.md
+      - Sync Fork: commands/git/sync-fork.md
+      - Prune: commands/git/prune.md
+      - Undo: commands/git/undo.md
+      - Restore: commands/git/restore.md
+      - Recover: commands/git/recover.md
+      - Rescue: commands/git/rescue.md
+      - Refresh: commands/git/refresh.md
+      - Resolve: commands/git/resolve.md
+      - Bisect: commands/git/bisect.md
+      - Copy: commands/git/copy.md
+    - GitHub Operations:
+      - Issue: commands/github/issue.md
+      - Pull Request: commands/github/pr.md
+      - Release: commands/github/release.md
+      - Workflow: commands/github/workflow.md
+      - Gist: commands/github/gist.md
+      - Notification: commands/github/notification.md
+      - Organization: commands/github/org.md
+      - Repository: commands/github/repo.md
+  - Features:
+    - AI Commit Messages: features/ai-commit.md
+    - Conventional Commits: features/conventional-commits.md
+    - Interactive Mode: features/interactive-mode.md
+  - Development:
+    - Contributing: development/contributing.md
+    - Building: development/building.md
+    - Project Structure: development/structure.md
+  - Reference:
+    - Configuration Reference: reference/configuration.md
+    - Environment Variables: reference/environment-variables.md
+    - Examples: reference/examples.md
+  - FAQ: faq.md
+
+# Extra
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/EndlessUphill/git-helper
+  version:
+    provider: mike
+

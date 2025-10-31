@@ -1,9 +1,11 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
+	"time"
 
 	"github.com/spf13/cobra"
 )
@@ -60,12 +62,11 @@ func runSync(cmd *cobra.Command, args []string) error {
 
 	if hasChanges && !noStash {
 		// Stash changes if needed
-		fmt.Println("📦 Stashing local changes...")
-		if err := stashChanges(); err != nil {
+		if err := RunWithSpinner("Stashing local changes", stashChanges); err != nil {
 			return err
 		}
 		defer func() {
-			if err := popStash(); err != nil {
+			if err := RunWithSpinner("Restoring your local changes", popStash); err != nil {
 				fmt.Printf("⚠️  Failed to restore stashed changes: %v\n", err)
 				fmt.Println("Your changes are still in the stash. Use 'git stash pop' to restore them.")
 			}
@@ -78,19 +79,25 @@ func runSync(cmd *cobra.Command, args []string) error {
 	}
 
 	// Fetch remote changes
-	fmt.Println("🔄 Fetching remote changes...")
-	fetchCmd := exec.Command("git", "fetch", "origin")
-	fetchCmd.Stderr = os.Stderr
-	if err := fetchCmd.Run(); err != nil {
-		return fmt.Errorf("failed to fetch remote changes: %w", err)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	
+	if err := RunGitWithProgress(ctx, "Fetching remote changes", "fetch", "origin"); err != nil {
+		return err
 	}
 
 	// Pull with rebase
-	fmt.Println("📥 Pulling remote changes with rebase...")
-	pullCmd := exec.Command("git", "pull", "--rebase", "origin", branch)
+	spinner := NewSpinner("Pulling remote changes with rebase...")
+	spinner.Start()
+	
+	pullCmd := exec.CommandContext(ctx, "git", "pull", "--rebase", "origin", branch)
 	pullCmd.Stdout = os.Stdout
 	pullCmd.Stderr = os.Stderr
-	if err := pullCmd.Run(); err != nil {
+	err = pullCmd.Run()
+	
+	spinner.Stop()
+	
+	if err != nil {
 		if hasChanges && !noStash {
 			fmt.Println("\n⚠️  Rebase failed. Your original changes are safe in the stash.")
 			fmt.Println("Resolve the conflicts and run 'git stash pop' to restore your changes.")
@@ -119,7 +126,6 @@ func stashChanges() error {
 }
 
 func popStash() error {
-	fmt.Println("📦 Restoring your local changes...")
 	popCmd := exec.Command("git", "stash", "pop")
 	popCmd.Stdout = os.Stdout
 	popCmd.Stderr = os.Stderr

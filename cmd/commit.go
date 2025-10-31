@@ -184,11 +184,8 @@ func editMessage(message string) (string, error) {
 	}
 	tmpfile.Close()
 
-	// Get editor command (use EDITOR env var or default to vim)
-	editor := os.Getenv("EDITOR")
-	if editor == "" {
-		editor = "vim"
-	}
+	// Get editor command (respects EDITOR env var, defaults to nano)
+	editor := getEditor()
 
 	// Open editor
 	cmd := exec.Command(editor, tmpfile.Name())

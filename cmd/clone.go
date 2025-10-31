@@ -1,11 +1,13 @@
 package cmd
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 )
@@ -94,14 +96,25 @@ func runClone(cmd *cobra.Command, args []string) error {
 		fmt.Println("🏷️  Skipping tag download")
 	}
 
-	// Run the clone command
-	cloneCmd := exec.Command("git", cloneArgs...)
+	// Run the clone command with progress
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	
+	spinner := NewSpinner("Cloning repository...")
+	spinner.Start()
+	
+	cloneCmd := exec.CommandContext(ctx, "git", cloneArgs...)
 	cloneCmd.Stdout = os.Stdout
 	cloneCmd.Stderr = os.Stderr
 
-	if err := cloneCmd.Run(); err != nil {
+	err := cloneCmd.Run()
+	spinner.Stop()
+	
+	if err != nil {
 		return fmt.Errorf("failed to clone repository: %w", err)
 	}
+	
+	fmt.Printf("\r✅ Repository cloned successfully\n")
 
 	// Get repo size after cloning
 	size, err := getRepoSize(directory)

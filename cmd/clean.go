@@ -2,12 +2,14 @@ package cmd
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 )
@@ -61,8 +63,12 @@ func runClean(cmd *cobra.Command, args []string) error {
 		fileToPurge = args[0]
 	} else {
 		// Find and select large file
-		fmt.Println("🔍 Finding large files in git history...")
+		spinner := NewSpinner("Finding large files in git history...")
+		spinner.Start()
+		
 		fileToPurge, err = selectLargeFile()
+		
+		spinner.Stop()
 		if err != nil {
 			return err
 		}
@@ -80,15 +86,23 @@ func runClean(cmd *cobra.Command, args []string) error {
 	}
 
 	// Remove file from git history
-	fmt.Printf("\n🗑️  Removing '%s' from history...\n", fileToPurge)
-	filterCmd := exec.Command("git", "filter-branch", "--force",
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	
+	spinner := NewSpinner(fmt.Sprintf("Removing '%s' from history (this may take a while)...", fileToPurge))
+	spinner.Start()
+	
+	filterCmd := exec.CommandContext(ctx, "git", "filter-branch", "--force",
 		"--index-filter", fmt.Sprintf("git rm --cached --ignore-unmatch %s", fileToPurge),
 		"--prune-empty", "--tag-name-filter", "cat", "--", "--all")
 	
 	filterCmd.Stdout = os.Stdout
 	filterCmd.Stderr = os.Stderr
 	
-	if err := filterCmd.Run(); err != nil {
+	err = filterCmd.Run()
+	spinner.Stop()
+	
+	if err != nil {
 		return fmt.Errorf("failed to remove file from history: %w", err)
 	}
 

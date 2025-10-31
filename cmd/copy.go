@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"time"
 
 	"github.com/EndlessUphill/git-helper/internal/github"
 	gh "github.com/google/go-github/v53/github"
@@ -84,17 +85,28 @@ func runCopy(cmd *cobra.Command, args []string) error {
 	fmt.Printf("📁 Working directory: %s\n", workDir)
 
 	// Clone the source repository with mirror flag
-	fmt.Printf("📥 Cloning source repository...\n")
-	if err := cloneMirror(sourceURL, workDir); err != nil {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	
+	spinner := NewSpinner("Cloning source repository (this may take a while)...")
+	spinner.Start()
+	
+	if err := cloneMirrorWithContext(ctx, sourceURL, workDir); err != nil {
+		spinner.Stop()
 		if exitErr, ok := err.(*exec.ExitError); ok {
 			return fmt.Errorf("git clone failed: %s", exitErr.Stderr)
 		}
 		return fmt.Errorf("failed to clone source repository: %w", err)
 	}
+	spinner.Stop()
+	fmt.Printf("\r✅ Source repository cloned\n")
 
 	// Create the destination repository
-	fmt.Printf("📝 Creating destination repository...\n")
+	spinner = NewSpinner("Creating destination repository...")
+	spinner.Start()
+	
 	if err := createDestinationRepo(destination, isOrg); err != nil {
+		spinner.Stop()
 		if ghErr, ok := err.(*gh.ErrorResponse); ok {
 			if ghErr.Response.StatusCode == 422 {
 				return fmt.Errorf("repository already exists or name is invalid")
@@ -102,17 +114,24 @@ func runCopy(cmd *cobra.Command, args []string) error {
 		}
 		return fmt.Errorf("failed to create destination repository: %w", err)
 	}
+	spinner.Stop()
+	fmt.Printf("\r✅ Destination repository created\n")
 
 	// Push to destination
-	fmt.Printf("📤 Pushing repository content...\n")
-	if err := pushMirror(workDir, destination); err != nil {
+	spinner = NewSpinner("Pushing repository content (this may take a while)...")
+	spinner.Start()
+	
+	if err := pushMirrorWithContext(ctx, workDir, destination); err != nil {
+		spinner.Stop()
 		if exitErr, ok := err.(*exec.ExitError); ok {
 			return fmt.Errorf("git push failed: %s", exitErr.Stderr)
 		}
 		return fmt.Errorf("failed to push to destination: %w", err)
 	}
+	spinner.Stop()
+	fmt.Printf("\r✅ Repository content pushed\n")
 
-	fmt.Printf("✅ Successfully copied repository to %s\n", destination)
+	fmt.Printf("\n✅ Successfully copied repository to %s\n", destination)
 	return nil
 }
 
@@ -135,7 +154,13 @@ func performDryRun(sourceURL, dest string) error {
 }
 
 func cloneMirror(sourceURL, dir string) error {
-	cmd := exec.Command("git", "clone", "--mirror", sourceURL, dir)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	return cloneMirrorWithContext(ctx, sourceURL, dir)
+}
+
+func cloneMirrorWithContext(ctx context.Context, sourceURL, dir string) error {
+	cmd := exec.CommandContext(ctx, "git", "clone", "--mirror", "--progress", sourceURL, dir)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
@@ -179,6 +204,12 @@ func createDestinationRepo(dest string, isOrg bool) error {
 }
 
 func pushMirror(dir, dest string) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+	return pushMirrorWithContext(ctx, dir, dest)
+}
+
+func pushMirrorWithContext(ctx context.Context, dir, dest string) error {
 	// Allow users to choose their preferred URL format
 	useSSH := viper.GetBool("use_ssh")
 	var destURL string
@@ -189,7 +220,7 @@ func pushMirror(dir, dest string) error {
 		destURL = fmt.Sprintf("https://github.com/%s.git", dest)
 	}
 
-	cmd := exec.Command("git", "push", "--mirror", destURL)
+	cmd := exec.CommandContext(ctx, "git", "push", "--mirror", "--progress", destURL)
 	cmd.Dir = dir
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr

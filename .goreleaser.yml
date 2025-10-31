@@ -1,0 +1,137 @@
+# Goreleaser configuration for GitHelper
+# See https://goreleaser.com/ for documentation
+
+project_name: githelper
+
+before:
+  hooks:
+    - go mod download
+    - go mod verify
+
+builds:
+  - env:
+      - CGO_ENABLED=0
+    main: ./main.go
+    binary: githelper
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w
+      - -X github.com/EndlessUphill/git-helper/internal/version.Version={{.Version}}
+      - -X github.com/EndlessUphill/git-helper/internal/version.CommitHash={{.Commit}}
+      - -X github.com/EndlessUphill/git-helper/internal/version.BuildDate={{.Date}}
+
+archives:
+  - replacements:
+      darwin: Darwin
+      linux: Linux
+      windows: Windows
+      386: i386
+      amd64: x86_64
+    format: tar.gz
+    format_overrides:
+      - goos: windows
+        format: zip
+    files:
+      - README.md
+      - LICENSE
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: 'checksums.txt'
+
+snapshot:
+  name_template: "{{ .Tag }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+
+release:
+  github:
+    owner: EndlessUphill
+    name: git-helper
+  mode: replace
+  header: |
+    ## GitHelper {{ .Tag }}
+    
+    Release notes for version {{ .Tag }}
+  footer: |
+    ## Installation
+    
+    Download the appropriate binary for your platform and add it to your PATH.
+    
+    Or install via Go:
+    ```bash
+    go install github.com/EndlessUphill/git-helper@{{ .Tag }}
+    ```
+  
+  # Draft releases (set to false for public releases)
+  draft: false
+  
+  # Prerelease (set to true for alpha/beta releases)
+  prerelease: auto
+
+dockers:
+  - goos: linux
+    goarch: amd64
+    image_templates:
+      - "ghcr.io/endlessuphill/githelper:{{ .Tag }}"
+      - "ghcr.io/endlessuphill/githelper:latest"
+    dockerfile: Dockerfile
+    # Uncomment if you create a Dockerfile
+    # skip_push: auto
+
+# Shell completions
+nfpms:
+  - file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    formats:
+      - deb
+      - rpm
+    maintainer: EndlessUphill
+    vendor: GitHelper
+    homepage: https://github.com/EndlessUphill/git-helper
+    description: A CLI tool to simplify complex GitHub workflows
+    license: MIT
+
+shell:
+  - name: bash
+    description: Bash completion script
+    path: completions/githelper.bash
+  - name: zsh
+    description: Zsh completion script
+    path: completions/githelper.zsh
+  - name: fish
+    description: Fish completion script
+    path: completions/githelper.fish
+
+# Optional: Upload to other services
+# s3:
+#   - bucket: your-bucket
+#     region: us-east-1
+#     folder: releases
+
+# brew:
+#   github:
+#     owner: EndlessUphill
+#     name: homebrew-tap
+#   commit_author:
+#     name: EndlessUphill
+#     email: your-email@example.com
+#   folder: Formula
+#   homepage: https://github.com/EndlessUphill/git-helper
+#   description: A CLI tool to simplify complex GitHub workflows
+#   license: MIT
+
